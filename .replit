@@ -1,0 +1,11 @@
+run = "bash start.sh"
+entrypoint = "backend/main.py"
+
+[nix]
+channel = "stable-24_05"
+
+[env]
+PYTHONPATH = "${REPL_HOME}/backend"
+
+[deployment]
+run = "bash start.sh"

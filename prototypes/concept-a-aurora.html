@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenTerminal — Concept A: Aurora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c0c14;
+  --surface:rgba(255,255,255,0.03);
+  --surface-hover:rgba(255,255,255,0.06);
+  --elevated:rgba(255,255,255,0.07);
+  --border:rgba(255,255,255,0.06);
+  --border-active:rgba(217,119,6,0.5);
+  --text:#f0ece4;
+  --text-sec:#9ca3af;
+  --text-tri:#6b7280;
+  --accent:#d97706;
+  --accent2:#ea580c;
+  --green:#34d399;
+  --red:#f87171;
+  --blue:#60a5fa;
+  --cyan:#22d3ee;
+  --glass-blur:20px;
+  --radius-panel:12px;
+  --radius-card:8px;
+  --radius-btn:6px;
+  --dur-fast:150ms;
+  --dur-norm:300ms;
+  --dur-slow:500ms;
+  --ease-spring:cubic-bezier(0.16,1,0.3,1);
+  --ease-std:cubic-bezier(0.4,0,0.2,1);
+  --shadow-panel:0 1px 3px rgba(0,0,0,0.3),0 1px 2px rgba(0,0,0,0.2);
+  --shadow-active:0 0 0 1px rgba(217,119,6,0.3),0 0 20px rgba(217,119,6,0.05);
+  --shadow-elevated:0 4px 12px rgba(0,0,0,0.4);
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.5}
+.mono{font-family:'JetBrains Mono','SF Mono',monospace}
+
+/* Top Bar */
+.topbar{height:44px;display:flex;align-items:center;padding:0 16px;gap:16px;border-bottom:1px solid var(--border);background:rgba(12,12,20,0.8);backdrop-filter:blur(12px);z-index:10;position:relative}
+.logo{font-weight:700;font-size:15px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:0.02em}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse-dot 2s ease infinite}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:0.4}}
+.ticker-tape{flex:1;overflow:hidden;white-space:nowrap;color:var(--text-sec);font-size:12px}
+.ticker-tape span{display:inline-block;animation:scroll-tape 40s linear infinite}
+@keyframes scroll-tape{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.tape-item{margin-right:24px}
+.tape-sym{color:var(--text);font-weight:600}
+.tape-pos{color:var(--green)}
+.tape-neg{color:var(--red)}
+.clock{color:var(--text-sec);font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500}
+
+/* Panel Grid */
+.grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;padding:8px;flex:1;min-height:0}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);display:flex;flex-direction:column;overflow:hidden;transition:border-color var(--dur-norm) var(--ease-std),box-shadow var(--dur-norm) var(--ease-std);backdrop-filter:blur(var(--glass-blur));animation:fadeSlideUp 600ms var(--ease-spring) both}
+.panel:nth-child(1){animation-delay:0ms}
+.panel:nth-child(2){animation-delay:80ms}
+.panel:nth-child(3){animation-delay:160ms}
+.panel:nth-child(4){animation-delay:240ms}
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.panel:hover{border-color:rgba(255,255,255,0.1)}
+.panel.active{border-color:var(--border-active);box-shadow:var(--shadow-active)}
+.panel-hdr{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:rgba(255,255,255,0.02);border-bottom:1px solid var(--border);flex-shrink:0}
+.panel-title{font-size:11px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:var(--text-sec)}
+.panel-title .ticker{color:var(--accent);font-weight:700}
+.panel-actions{display:flex;align-items:center;gap:8px}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.status-dot.inactive{background:var(--text-tri)}
+.expand-btn{width:24px;height:24px;border:none;background:none;cursor:pointer;color:var(--text-tri);display:flex;align-items:center;justify-content:center;border-radius:4px;transition:all var(--dur-fast)}
+.expand-btn:hover{background:var(--surface-hover);color:var(--text)}
+.expand-btn svg{width:14px;height:14px}
+.panel-body{flex:1;overflow-y:auto;padding:12px;min-height:0}
+.panel-body::-webkit-scrollbar{width:4px}
+.panel-body::-webkit-scrollbar-track{background:transparent}
+.panel-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
+
+/* Command Bar */
+.cmdbar{height:48px;display:flex;align-items:center;padding:0 16px;gap:12px;border-top:1px solid var(--border);background:rgba(12,12,20,0.8);backdrop-filter:blur(12px)}
+.pnum{font-size:12px;font-weight:700;color:var(--green);min-width:16px;text-align:center}
+.cmd-input{flex:1;background:transparent;border:none;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;outline:none;text-transform:uppercase}
+.cmd-input::placeholder{color:var(--text-tri);text-transform:none;font-weight:400}
+.go-btn{padding:6px 20px;border:none;border-radius:var(--radius-btn);background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-family:'Inter',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all var(--dur-fast);letter-spacing:0.02em}
+.go-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(217,119,6,0.3)}
+
+/* Content Styles */
+.verdict-banner{text-align:center;padding:16px 0;margin-bottom:16px;border-bottom:1px solid var(--border);animation:fadeIn 400ms var(--ease-spring) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.verdict-label{font-size:10px;color:var(--text-tri);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px}
+.verdict-text{font-size:28px;font-weight:700;letter-spacing:-0.02em;animation:scaleIn 500ms var(--ease-spring) both;animation-delay:200ms}
+@keyframes scaleIn{from{opacity:0;transform:scale(0.9)}to{opacity:1;transform:scale(1)}}
+.verdict-buy{color:var(--green)}
+.verdict-sell{color:var(--red)}
+.verdict-hold{color:var(--accent)}
+.verdict-sub{font-size:11px;color:var(--text-sec);margin-top:4px}
+.section-title{font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--accent);margin:12px 0 8px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.mbox{background:var(--elevated);border-radius:var(--radius-card);padding:8px 10px;animation:fadeSlideUp 400ms var(--ease-spring) both}
+.mbox:nth-child(1){animation-delay:100ms}.mbox:nth-child(2){animation-delay:140ms}
+.mbox:nth-child(3){animation-delay:180ms}.mbox:nth-child(4){animation-delay:220ms}
+.mbox:nth-child(5){animation-delay:260ms}.mbox:nth-child(6){animation-delay:300ms}
+.mbox:nth-child(7){animation-delay:340ms}.mbox:nth-child(8){animation-delay:380ms}
+.mbox-label{font-size:9px;color:var(--text-tri);letter-spacing:0.04em;text-transform:uppercase;margin-bottom:2px}
+.mbox-value{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:var(--text)}
+.scenario-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px}
+.scenario-card{background:var(--elevated);border-radius:var(--radius-card);padding:10px;text-align:center;border-top:2px solid var(--text-tri);animation:fadeSlideUp 400ms var(--ease-spring) both}
+.scenario-card.best{border-top-color:var(--green)}
+.scenario-card.base{border-top-color:var(--accent)}
+.scenario-card.worst{border-top-color:var(--red)}
+.scenario-label{font-size:9px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px}
+.scenario-card.best .scenario-label{color:var(--green)}
+.scenario-card.base .scenario-label{color:var(--accent)}
+.scenario-card.worst .scenario-label{color:var(--red)}
+.scenario-price{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;color:var(--text)}
+.scenario-detail{font-size:10px;color:var(--text-sec);margin-top:2px}
+.ai-card{background:var(--elevated);border-radius:var(--radius-card);padding:10px;margin-bottom:8px;border-left:3px solid var(--cyan);animation:fadeSlideUp 400ms var(--ease-spring) both}
+.ai-name{font-size:11px;font-weight:600;color:var(--cyan);margin-bottom:4px}
+.ai-verdict{font-size:10px;color:var(--text-sec)}
+.ai-text{font-size:11px;color:var(--text);opacity:0.8;margin-top:6px;line-height:1.5}
+.flag{font-size:10px;color:var(--red);padding:2px 0}
+
+/* Insider Styles */
+.insider-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.insider-table{width:100%;font-size:11px;border-collapse:collapse}
+.insider-table th{text-align:left;font-size:9px;color:var(--text-tri);text-transform:uppercase;letter-spacing:0.04em;padding:6px 8px;border-bottom:1px solid var(--border);font-weight:600}
+.insider-table td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,0.03);color:var(--text-sec)}
+.insider-table .buy{color:var(--green);font-weight:600}
+.insider-table .sell{color:var(--red);font-weight:600}
+
+/* Pattern Styles */
+.tech-score{text-align:center;margin-bottom:16px}
+.tech-score-num{font-family:'JetBrains Mono',monospace;font-size:42px;font-weight:700;line-height:1}
+.tech-score-label{font-size:10px;color:var(--text-sec);margin-top:4px}
+.pattern-card{background:var(--elevated);border-radius:var(--radius-card);padding:10px;margin-bottom:8px}
+.pattern-name{font-size:12px;font-weight:600;color:var(--text)}
+.pattern-type{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em}
+.pattern-type.bullish{color:var(--green)}
+.pattern-type.bearish{color:var(--red)}
+.conf-bar{height:4px;background:rgba(255,255,255,0.06);border-radius:2px;margin:6px 0;overflow:hidden}
+.conf-fill{height:100%;border-radius:2px;transition:width 800ms var(--ease-spring)}
+.pattern-details{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;font-size:10px;color:var(--text-sec)}
+.support-res{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.sr-col h4{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px}
+.sr-col.support h4{color:var(--green)}
+.sr-col.resistance h4{color:var(--red)}
+.sr-level{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-sec);padding:2px 0}
+
+/* Fullscreen */
+.fullscreen-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);z-index:100;opacity:0;pointer-events:none;transition:opacity var(--dur-norm) var(--ease-std)}
+.fullscreen-overlay.show{opacity:1;pointer-events:all}
+.fullscreen-panel{position:fixed;z-index:101;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-panel);display:flex;flex-direction:column;transition:all var(--dur-slow) var(--ease-spring);overflow:hidden}
+.fullscreen-panel .panel-body{padding:24px}
+.close-btn{position:fixed;top:16px;right:16px;z-index:102;width:36px;height:36px;border:1px solid var(--border);border-radius:50%;background:var(--surface);backdrop-filter:blur(12px);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity var(--dur-norm) var(--ease-std);transition-delay:300ms}
+.close-btn.show{opacity:1}
+.close-btn:hover{background:var(--surface-hover);border-color:rgba(255,255,255,0.15)}
+.close-btn svg{width:16px;height:16px}
+
+/* Fullscreen enriched layout */
+.fs-header{text-align:center;padding:24px 0;margin-bottom:24px;border-bottom:1px solid var(--border)}
+.fs-verdict{font-size:42px;font-weight:700;letter-spacing:-0.02em}
+.fs-sub{font-size:13px;color:var(--text-sec);margin-top:8px}
+.fs-bento{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:24px}
+.fs-bento .mbox{padding:12px 14px}
+.fs-bento .mbox-value{font-size:16px}
+.fs-analysts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.fs-analysts .ai-card{padding:16px;border-left-width:4px}
+.fs-analysts .ai-text{font-size:12px;max-height:200px;overflow-y:auto}
+.fs-scenarios{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.fs-scenarios .scenario-card{padding:16px}
+.fs-scenarios .scenario-price{font-size:24px}
+
+/* App layout */
+.app{display:flex;flex-direction:column;height:100vh}
+
+/* Shimmer */
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.loading{background:linear-gradient(90deg,var(--surface) 25%,var(--surface-hover) 50%,var(--surface) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:var(--radius-card);height:100%}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <span class="logo">OPENTERMINAL</span>
+    <span class="dot"></span>
+    <div class="ticker-tape">
+      <span>
+        <span class="tape-item"><span class="tape-sym">SPY</span> 598.93 <span class="tape-neg">-0.10%</span></span>
+        <span class="tape-item"><span class="tape-sym">QQQ</span> 519.68 <span class="tape-pos">+0.08%</span></span>
+        <span class="tape-item"><span class="tape-sym">DIA</span> 434.56 <span class="tape-pos">+0.07%</span></span>
+        <span class="tape-item"><span class="tape-sym">IWM</span> 224.62 <span class="tape-pos">+0.06%</span></span>
+        <span class="tape-item"><span class="tape-sym">GLD</span> 293.49 <span class="tape-neg">-0.09%</span></span>
+        <span class="tape-item"><span class="tape-sym">TLT</span> 87.49 <span class="tape-pos">+0.07%</span></span>
+        <span class="tape-item"><span class="tape-sym">VIX</span> 18.42 <span class="tape-neg">-2.31%</span></span>
+        <span class="tape-item"><span class="tape-sym">BTC</span> 84,291 <span class="tape-pos">+1.24%</span></span>
+        <span class="tape-item"><span class="tape-sym">SPY</span> 598.93 <span class="tape-neg">-0.10%</span></span>
+        <span class="tape-item"><span class="tape-sym">QQQ</span> 519.68 <span class="tape-pos">+0.08%</span></span>
+        <span class="tape-item"><span class="tape-sym">DIA</span> 434.56 <span class="tape-pos">+0.07%</span></span>
+        <span class="tape-item"><span class="tape-sym">IWM</span> 224.62 <span class="tape-pos">+0.06%</span></span>
+      </span>
+    </div>
+    <span class="clock" id="clock"></span>
+  </div>
+
+  <!-- 4-Panel Grid -->
+  <div class="grid" id="panelGrid">
+    <!-- Panel 1: AAPL ANALYZE -->
+    <div class="panel active" id="panel0">
+      <div class="panel-hdr">
+        <span class="panel-title"><span class="ticker">AAPL</span> ANALYZE</span>
+        <div class="panel-actions">
+          <span class="status-dot"></span>
+          <button class="expand-btn" onclick="toggleFullscreen(0)" title="Fullscreen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="panel-body" id="body0">
+        <div class="verdict-banner">
+          <div class="verdict-label">AAPL -- 16-Layer Quantitative Analysis</div>
+          <div class="verdict-text verdict-buy">STRONG BUY</div>
+          <div class="verdict-sub">Confidence: 82/100 | Blended Prob: 68%</div>
+        </div>
+        <div class="section-title">AI Synthesis</div>
+        <div class="ai-card">
+          <div class="ai-name">Template Analysis</div>
+          <div class="ai-text">AAPL shows a Bullish outlook based on a blended probability of 68.0% upside over 30 days. The regime is Late-Cycle with Hurst exponent of 0.53 (Random Walk). ML meta-model signals Bullish with 90.7% up probability.</div>
+        </div>
+        <div class="section-title">Key Metrics</div>
+        <div class="metrics">
+          <div class="mbox"><div class="mbox-label">Regime</div><div class="mbox-value">Late-Cycle</div></div>
+          <div class="mbox"><div class="mbox-label">Hurst</div><div class="mbox-value mono">0.53</div></div>
+          <div class="mbox"><div class="mbox-label">ML Signal</div><div class="mbox-value" style="color:var(--green)">Bullish</div></div>
+          <div class="mbox"><div class="mbox-label">Blended Prob</div><div class="mbox-value mono">68%</div></div>
+          <div class="mbox"><div class="mbox-label">30d Median</div><div class="mbox-value mono">$230.13</div></div>
+          <div class="mbox"><div class="mbox-label">5th Pct</div><div class="mbox-value mono">$194.97</div></div>
+          <div class="mbox"><div class="mbox-label">95th Pct</div><div class="mbox-value mono">$228.40</div></div>
+          <div class="mbox"><div class="mbox-label">Crisis VaR99</div><div class="mbox-value mono" style="color:var(--red)">-1.5%</div></div>
+          <div class="mbox"><div class="mbox-label">Squeeze Risk</div><div class="mbox-value mono">44/100</div></div>
+          <div class="mbox"><div class="mbox-label">Reflexivity</div><div class="mbox-value">Low</div></div>
+          <div class="mbox"><div class="mbox-label">Confidence</div><div class="mbox-value">High</div></div>
+          <div class="mbox"><div class="mbox-label">Compute</div><div class="mbox-value mono">2.1s</div></div>
+        </div>
+        <div class="section-title">Scenario Triangle</div>
+        <div class="scenario-grid">
+          <div class="scenario-card best"><div class="scenario-label">Best</div><div class="scenario-price">$243.50</div><div class="scenario-detail">+12.8% | prob: 28%</div></div>
+          <div class="scenario-card base"><div class="scenario-label">Base</div><div class="scenario-price">$228.40</div><div class="scenario-detail">+5.8% | prob: 50%</div></div>
+          <div class="scenario-card worst"><div class="scenario-label">Worst</div><div class="scenario-price">$194.97</div><div class="scenario-detail">-9.7% | prob: 22%</div></div>
+        </div>
+        <div class="flag">Data freshness: GP quotes may be delayed</div>
+        <div style="color:var(--text-tri);font-size:9px;margin-top:12px;text-align:center">Layers: 15/16 complete | All outputs probabilistic, not predictive guarantees</div>
+      </div>
+    </div>
+
+    <!-- Panel 2: AAPL INSIDER -->
+    <div class="panel" id="panel1">
+      <div class="panel-hdr">
+        <span class="panel-title"><span class="ticker">AAPL</span> INSIDER</span>
+        <div class="panel-actions">
+          <span class="status-dot inactive"></span>
+          <button class="expand-btn" onclick="toggleFullscreen(1)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="panel-body" id="body1">
+        <div style="color:var(--accent);font-weight:600;margin-bottom:12px">AAPL -- Insider Trading (Last 90 Days)</div>
+        <div class="insider-metrics">
+          <div class="mbox"><div class="mbox-label">Sentiment</div><div class="mbox-value" style="color:var(--red)">Bearish</div></div>
+          <div class="mbox"><div class="mbox-label">Score</div><div class="mbox-value mono" style="color:var(--red)">20/100</div></div>
+          <div class="mbox"><div class="mbox-label">Buys</div><div class="mbox-value mono" style="color:var(--green)">3</div></div>
+          <div class="mbox"><div class="mbox-label">Sells</div><div class="mbox-value mono" style="color:var(--red)">9</div></div>
+          <div class="mbox"><div class="mbox-label">Buy Value</div><div class="mbox-value mono">$16.3M</div></div>
+          <div class="mbox"><div class="mbox-label">Sell Value</div><div class="mbox-value mono">$201.6M</div></div>
+          <div class="mbox"><div class="mbox-label">Net Value</div><div class="mbox-value mono" style="color:var(--red)">-$185.3M</div></div>
+          <div class="mbox"><div class="mbox-label">Significant</div><div class="mbox-value mono">11</div></div>
+        </div>
+        <div class="section-title">Recent Transactions</div>
+        <table class="insider-table">
+          <thead><tr><th>Date</th><th>Insider</th><th>Title</th><th>Type</th><th style="text-align:right">Shares</th><th style="text-align:right">Value</th></tr></thead>
+          <tbody>
+            <tr><td>2026-02-23</td><td style="color:var(--text)">Luca Maestri</td><td>CFO</td><td class="sell">Sell</td><td style="text-align:right" class="mono">108,191</td><td style="text-align:right" class="mono">$20.5M</td></tr>
+            <tr><td>2026-02-06</td><td style="color:var(--text)">Katherine Adams</td><td>General Counsel</td><td class="sell">Sell</td><td style="text-align:right" class="mono">75,552</td><td style="text-align:right" class="mono">$14.3M</td></tr>
+            <tr><td>2026-02-02</td><td style="color:var(--text)">John Ternus</td><td>SVP Hardware</td><td class="buy">Buy</td><td style="text-align:right" class="mono">41,515</td><td style="text-align:right" class="mono">$7.9M</td></tr>
+            <tr><td>2026-01-30</td><td style="color:var(--text)">Jeff Williams</td><td>COO</td><td class="sell">Sell</td><td style="text-align:right" class="mono">195,860</td><td style="text-align:right" class="mono">$37.1M</td></tr>
+            <tr><td>2026-01-15</td><td style="color:var(--text)">Tim Cook</td><td>CEO</td><td class="sell">Sell</td><td style="text-align:right" class="mono">250,000</td><td style="text-align:right" class="mono">$47.5M</td></tr>
+            <tr><td>2026-01-08</td><td style="color:var(--text)">Craig Federighi</td><td>SVP Engineering</td><td class="sell">Sell</td><td style="text-align:right" class="mono">89,200</td><td style="text-align:right" class="mono">$16.9M</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Panel 3: AAPL PATTERN -->
+    <div class="panel" id="panel2">
+      <div class="panel-hdr">
+        <span class="panel-title"><span class="ticker">AAPL</span> PATTERN</span>
+        <div class="panel-actions">
+          <span class="status-dot inactive"></span>
+          <button class="expand-btn" onclick="toggleFullscreen(2)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="panel-body" id="body2">
+        <div class="tech-score">
+          <div class="tech-score-num" style="color:var(--green)">70</div>
+          <div class="tech-score-label">Technical Score | Trend: <span style="color:var(--green);font-weight:600">BULLISH</span></div>
+        </div>
+        <div class="section-title">Detected Patterns (2)</div>
+        <div class="pattern-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <span class="pattern-name">Double Bottom</span>
+            <span class="pattern-type bullish">Bullish</span>
+          </div>
+          <div class="conf-bar"><div class="conf-fill" style="width:85%;background:var(--green)"></div></div>
+          <div style="text-align:right;font-size:11px;font-weight:600;color:var(--green);margin-bottom:6px">85%</div>
+          <div class="pattern-details">
+            <div><span style="color:var(--text-tri)">Target:</span> <span class="mono">$206.64</span></div>
+            <div><span style="color:var(--text-tri)">Stop:</span> <span class="mono">$174.59</span></div>
+            <div><span style="color:var(--text-tri)">Move:</span> <span class="mono">-10.5%</span></div>
+            <div><span style="color:var(--text-tri)">Success:</span> <span class="mono">65%</span></div>
+          </div>
+        </div>
+        <div class="pattern-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <span class="pattern-name">Hammer</span>
+            <span class="pattern-type bullish">Bullish</span>
+          </div>
+          <div class="conf-bar"><div class="conf-fill" style="width:60%;background:var(--green)"></div></div>
+          <div style="text-align:right;font-size:11px;font-weight:600;color:var(--green);margin-bottom:6px">60%</div>
+          <div class="pattern-details">
+            <div><span style="color:var(--text-tri)">Target:</span> <span class="mono">$234.22</span></div>
+            <div><span style="color:var(--text-tri)">Stop:</span> <span class="mono">$221.39</span></div>
+            <div><span style="color:var(--text-tri)">Move:</span> <span class="mono">+3.0%</span></div>
+            <div><span style="color:var(--text-tri)">Success:</span> <span class="mono">58%</span></div>
+          </div>
+        </div>
+        <div class="support-res">
+          <div class="sr-col support"><h4>Support Levels</h4><div class="sr-level">$185.73</div><div class="sr-level">$188.41</div><div class="sr-level">$195.20</div></div>
+          <div class="sr-col resistance"><h4>Resistance Levels</h4><div class="sr-level">$246.91</div><div class="sr-level">$252.30</div><div class="sr-level">$258.15</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 4: MSFT ANALYZE -->
+    <div class="panel" id="panel3">
+      <div class="panel-hdr">
+        <span class="panel-title"><span class="ticker">MSFT</span> ANALYZE</span>
+        <div class="panel-actions">
+          <span class="status-dot inactive"></span>
+          <button class="expand-btn" onclick="toggleFullscreen(3)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="panel-body" id="body3">
+        <div class="verdict-banner">
+          <div class="verdict-label">MSFT -- 16-Layer Quantitative Analysis</div>
+          <div class="verdict-text verdict-buy">STRONG BUY</div>
+          <div class="verdict-sub">Confidence: 82/100 | Blended Prob: 69%</div>
+        </div>
+        <div class="section-title">AI Synthesis</div>
+        <div class="ai-card">
+          <div class="ai-name">Template Analysis</div>
+          <div class="ai-text">MSFT shows a Bullish outlook based on a blended probability of 69.0% upside over 30 days. The regime is Late-Cycle with Hurst exponent of 0.56 (Trending). ML meta-model signals Bullish with 91.2% up probability.</div>
+        </div>
+        <div class="section-title">Key Metrics</div>
+        <div class="metrics">
+          <div class="mbox"><div class="mbox-label">Regime</div><div class="mbox-value">Late-Cycle</div></div>
+          <div class="mbox"><div class="mbox-label">Hurst</div><div class="mbox-value mono">0.56</div></div>
+          <div class="mbox"><div class="mbox-label">ML Signal</div><div class="mbox-value" style="color:var(--green)">Bullish</div></div>
+          <div class="mbox"><div class="mbox-label">Blended Prob</div><div class="mbox-value mono">69%</div></div>
+          <div class="mbox"><div class="mbox-label">30d Median</div><div class="mbox-value mono">$215.05</div></div>
+          <div class="mbox"><div class="mbox-label">5th Pct</div><div class="mbox-value mono">$213.73</div></div>
+          <div class="mbox"><div class="mbox-label">95th Pct</div><div class="mbox-value mono">$216.38</div></div>
+          <div class="mbox"><div class="mbox-label">Crisis VaR99</div><div class="mbox-value mono" style="color:var(--red)">-1.4%</div></div>
+        </div>
+        <div class="section-title">Scenario Triangle</div>
+        <div class="scenario-grid">
+          <div class="scenario-card best"><div class="scenario-label">Best</div><div class="scenario-price">$231.20</div><div class="scenario-detail">+10.5% | prob: 30%</div></div>
+          <div class="scenario-card base"><div class="scenario-label">Base</div><div class="scenario-price">$215.05</div><div class="scenario-detail">+2.8% | prob: 48%</div></div>
+          <div class="scenario-card worst"><div class="scenario-label">Worst</div><div class="scenario-price">$189.50</div><div class="scenario-detail">-9.4% | prob: 22%</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Bar -->
+  <div class="cmdbar">
+    <span class="pnum">1</span>
+    <input class="cmd-input" type="text" placeholder="Enter command... (e.g. AAPL DES)" spellcheck="false" autocomplete="off">
+    <button class="go-btn">GO</button>
+  </div>
+</div>
+
+<!-- Fullscreen Overlay -->
+<div class="fullscreen-overlay" id="fsOverlay" onclick="closeFullscreen()"></div>
+<div class="fullscreen-panel" id="fsPanel" style="display:none">
+  <div class="panel-hdr">
+    <span class="panel-title" id="fsTitle"></span>
+    <div class="panel-actions">
+      <button class="expand-btn" onclick="closeFullscreen()" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="panel-body" id="fsBody" style="padding:24px 32px"></div>
+</div>
+<button class="close-btn" id="closeBtn" onclick="closeFullscreen()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+</button>
+
+<script>
+// Clock
+function updateClock(){
+  const d=new Date();
+  document.getElementById('clock').textContent=d.toTimeString().slice(0,8);
+}
+setInterval(updateClock,1000);updateClock();
+
+// Fullscreen
+let fsOpen=false;
+function toggleFullscreen(idx){
+  if(fsOpen)return closeFullscreen();
+  const panel=document.getElementById('panel'+idx);
+  const rect=panel.getBoundingClientRect();
+  const fs=document.getElementById('fsPanel');
+  const overlay=document.getElementById('fsOverlay');
+  const closeBtn=document.getElementById('closeBtn');
+
+  // Copy title
+  document.getElementById('fsTitle').innerHTML=panel.querySelector('.panel-title').innerHTML;
+
+  // Build enriched fullscreen content
+  const body=panel.querySelector('.panel-body');
+  if(idx===0||idx===3){
+    // ANALYZE fullscreen — enriched bento layout
+    const ticker=idx===0?'AAPL':'MSFT';
+    const prob=idx===0?'68':'69';
+    const med=idx===0?'$230.13':'$215.05';
+    const p5=idx===0?'$194.97':'$213.73';
+    const p95=idx===0?'$228.40':'$216.38';
+    const best=idx===0?['$243.50','+12.8%','28%']:['$231.20','+10.5%','30%'];
+    const base=idx===0?['$228.40','+5.8%','50%']:['$215.05','+2.8%','48%'];
+    const worst=idx===0?['$194.97','-9.7%','22%']:['$189.50','-9.4%','22%'];
+    document.getElementById('fsBody').innerHTML=`
+      <div class="fs-header">
+        <div class="verdict-label">${ticker} -- 16-Layer Quantitative Analysis</div>
+        <div class="fs-verdict verdict-buy">STRONG BUY</div>
+        <div class="fs-sub">Confidence: 82/100 | Blended Probability: ${prob}% | Regime: Late-Cycle | Compute: 2.1s</div>
+      </div>
+      <div class="section-title">Key Metrics</div>
+      <div class="fs-bento">
+        <div class="mbox"><div class="mbox-label">Macro Regime</div><div class="mbox-value">Late-Cycle</div></div>
+        <div class="mbox"><div class="mbox-label">Hurst Exponent</div><div class="mbox-value mono">${idx===0?'0.53':'0.56'}</div></div>
+        <div class="mbox"><div class="mbox-label">ML Signal</div><div class="mbox-value" style="color:var(--green)">Bullish (90.7%)</div></div>
+        <div class="mbox"><div class="mbox-label">30d Forecast (Median)</div><div class="mbox-value mono">${med}</div></div>
+        <div class="mbox"><div class="mbox-label">5th Percentile</div><div class="mbox-value mono">${p5}</div></div>
+        <div class="mbox"><div class="mbox-label">95th Percentile</div><div class="mbox-value mono">${p95}</div></div>
+        <div class="mbox"><div class="mbox-label">Crisis VaR (99%)</div><div class="mbox-value mono" style="color:var(--red)">-1.5%</div></div>
+        <div class="mbox"><div class="mbox-label">Squeeze Risk</div><div class="mbox-value mono">44/100</div></div>
+        <div class="mbox"><div class="mbox-label">Model Confidence</div><div class="mbox-value" style="color:var(--green)">High (82/100)</div></div>
+      </div>
+      <div class="section-title">AI Analysts</div>
+      <div class="fs-analysts">
+        <div class="ai-card" style="border-left-color:var(--cyan)">
+          <div class="ai-name">Claude (Anthropic)</div>
+          <div class="ai-verdict">Verdict: <span style="color:var(--green);font-weight:600">STRONG BUY</span> | Confidence: 85/100</div>
+          <div class="ai-text">The quantitative framework paints a compelling bullish picture for ${ticker}. The Heston model's median 30-day forecast of ${med} represents meaningful upside, supported by a Late-Cycle regime that historically favors quality large-caps. The ML meta-model's 90.7% bullish signal is consistent with the stochastic models. Key risk: the 44/100 squeeze risk score warrants position sizing discipline.</div>
+        </div>
+        <div class="ai-card" style="border-left-color:var(--accent)">
+          <div class="ai-name">DeepSeek R1</div>
+          <div class="ai-verdict">Verdict: <span style="color:var(--green);font-weight:600">BUY</span> | Confidence: 78/100</div>
+          <div class="ai-text">My analysis concurs with the bullish thesis but with moderated conviction. The ${prob}% blended probability and favorable scenario triangle support a long position. However, the Late-Cycle regime classification introduces uncertainty about sustainability. The Hurst exponent near 0.5 suggests price behavior is close to random walk, which tempers directional confidence. Recommend a measured entry with defined risk parameters.</div>
+        </div>
+      </div>
+      <div class="section-title">Scenario Triangle</div>
+      <div class="fs-scenarios">
+        <div class="scenario-card best"><div class="scenario-label">Best Case</div><div class="scenario-price">${best[0]}</div><div class="scenario-detail">${best[1]} | probability: ${best[2]}</div></div>
+        <div class="scenario-card base"><div class="scenario-label">Base Case</div><div class="scenario-price">${base[0]}</div><div class="scenario-detail">${base[1]} | probability: ${base[2]}</div></div>
+        <div class="scenario-card worst"><div class="scenario-label">Worst Case</div><div class="scenario-price">${worst[0]}</div><div class="scenario-detail">${worst[1]} | probability: ${worst[2]}</div></div>
+      </div>
+    `;
+  } else {
+    // Other panels — just show enlarged content
+    document.getElementById('fsBody').innerHTML=body.innerHTML;
+  }
+
+  // Animate from panel rect to fullscreen
+  fs.style.display='flex';
+  fs.style.top=rect.top+'px';
+  fs.style.left=rect.left+'px';
+  fs.style.width=rect.width+'px';
+  fs.style.height=rect.height+'px';
+
+  requestAnimationFrame(()=>{
+    overlay.classList.add('show');
+    fs.style.top='8px';
+    fs.style.left='8px';
+    fs.style.width='calc(100vw - 16px)';
+    fs.style.height='calc(100vh - 16px)';
+    closeBtn.classList.add('show');
+  });
+  fsOpen=true;
+}
+
+function closeFullscreen(){
+  if(!fsOpen)return;
+  const fs=document.getElementById('fsPanel');
+  const overlay=document.getElementById('fsOverlay');
+  const closeBtn=document.getElementById('closeBtn');
+
+  overlay.classList.remove('show');
+  closeBtn.classList.remove('show');
+
+  // Animate back (simplified — just fade)
+  fs.style.opacity='0';
+  fs.style.transform='scale(0.95)';
+  setTimeout(()=>{
+    fs.style.display='none';
+    fs.style.opacity='';
+    fs.style.transform='';
+    fsOpen=false;
+  },300);
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeFullscreen();
+});
+</script>
+</body>
+</html>

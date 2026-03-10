@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenTerminal — Concept B: Obsidian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#09090b;
+  --surface:#18181b;
+  --elevated:#27272a;
+  --border:#27272a;
+  --border-active:#a1a1aa;
+  --text:#fafafa;
+  --text-sec:#a1a1aa;
+  --text-tri:#71717a;
+  --accent:#e4e4e7;
+  --highlight:#3b82f6;
+  --green:#22c55e;
+  --red:#ef4444;
+  --blue:#3b82f6;
+  --dur:150ms;
+  --ease:ease-out;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.4}
+.mono{font-family:'JetBrains Mono','SF Mono',monospace}
+
+/* Top Bar */
+.topbar{height:36px;display:flex;align-items:center;padding:0 12px;gap:12px;border-bottom:1px solid var(--border);background:var(--surface)}
+.logo{font-weight:700;font-size:13px;color:var(--text);letter-spacing:0.06em;text-transform:uppercase}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.ticker-tape{flex:1;overflow:hidden;white-space:nowrap;color:var(--text-sec);font-size:11px;font-family:'JetBrains Mono',monospace}
+.tape-item{margin-right:20px;display:inline-block}
+.tape-sym{color:var(--text);font-weight:600}
+.tape-pos{color:var(--green)}
+.tape-neg{color:var(--red)}
+.clock{color:var(--text-tri);font-family:'JetBrains Mono',monospace;font-size:11px}
+
+/* Panel Grid */
+.grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1px;flex:1;min-height:0;background:var(--border)}
+.panel{background:var(--surface);display:flex;flex-direction:column;overflow:hidden;position:relative;transition:background var(--dur) var(--ease)}
+.panel:hover{background:#1c1c1f}
+.panel.active{border-left:2px solid var(--border-active)}
+.panel-hdr{height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:var(--elevated);border-bottom:1px solid var(--border);flex-shrink:0}
+.panel-title{font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-sec)}
+.panel-title .ticker{color:var(--text);font-weight:700}
+.panel-actions{display:flex;align-items:center;gap:6px}
+.expand-btn{width:20px;height:20px;border:none;background:none;cursor:pointer;color:var(--text-tri);display:flex;align-items:center;justify-content:center;border-radius:2px;opacity:0;transition:opacity var(--dur) var(--ease)}
+.panel:hover .expand-btn{opacity:1}
+.expand-btn:hover{background:var(--surface);color:var(--text)}
+.expand-btn svg{width:12px;height:12px}
+.panel-body{flex:1;overflow-y:auto;padding:8px 10px;min-height:0;font-size:12px}
+.panel-body::-webkit-scrollbar{width:3px}
+.panel-body::-webkit-scrollbar-track{background:transparent}
+.panel-body::-webkit-scrollbar-thumb{background:var(--elevated);border-radius:1px}
+
+/* Command Bar */
+.cmdbar{height:36px;display:flex;align-items:center;padding:0 12px;gap:10px;border-top:1px solid var(--border);background:var(--surface)}
+.pnum{font-size:11px;font-weight:700;color:var(--green);min-width:14px;text-align:center;font-family:'JetBrains Mono',monospace}
+.cmd-input{flex:1;background:transparent;border:none;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;outline:none;text-transform:uppercase}
+.cmd-input::placeholder{color:var(--text-tri);text-transform:none;font-weight:400;font-family:'Inter',sans-serif}
+.go-btn{padding:4px 14px;border:1px solid var(--border);border-radius:2px;background:var(--elevated);color:var(--text);font-family:'Inter',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:all var(--dur)}
+.go-btn:hover{background:var(--text);color:var(--bg)}
+
+/* Content */
+.verdict-banner{text-align:center;padding:12px 0;margin-bottom:10px;border-bottom:1px solid var(--border)}
+.verdict-label{font-size:9px;color:var(--text-tri);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px}
+.verdict-text{font-size:24px;font-weight:700;letter-spacing:-0.02em}
+.verdict-buy{color:var(--green)}
+.verdict-sell{color:var(--red)}
+.verdict-hold{color:var(--text-sec)}
+.verdict-sub{font-size:10px;color:var(--text-tri);margin-top:2px;font-family:'JetBrains Mono',monospace}
+.section-title{font-size:9px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-tri);margin:10px 0 6px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.04)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-bottom:10px;background:var(--border);border-radius:0}
+.mbox{background:var(--surface);padding:6px 8px}
+.mbox-label{font-size:8px;color:var(--text-tri);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:1px}
+.mbox-value{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--text)}
+.scenario-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;margin-bottom:10px;background:var(--border)}
+.scenario-card{background:var(--surface);padding:8px;text-align:center}
+.scenario-label{font-size:8px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px}
+.scenario-card.best .scenario-label{color:var(--green)}
+.scenario-card.base .scenario-label{color:var(--text-sec)}
+.scenario-card.worst .scenario-label{color:var(--red)}
+.scenario-price{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;color:var(--text)}
+.scenario-detail{font-size:9px;color:var(--text-tri);margin-top:1px;font-family:'JetBrains Mono',monospace}
+.ai-card{background:var(--bg);padding:8px;margin-bottom:6px;border-left:2px solid var(--highlight)}
+.ai-name{font-size:10px;font-weight:600;color:var(--highlight);margin-bottom:2px}
+.ai-text{font-size:11px;color:var(--text-sec);line-height:1.5}
+.flag{font-size:9px;color:var(--red);padding:1px 0}
+
+/* Insider */
+.insider-table{width:100%;font-size:10px;border-collapse:collapse}
+.insider-table th{text-align:left;font-size:8px;color:var(--text-tri);text-transform:uppercase;letter-spacing:0.06em;padding:4px 6px;border-bottom:1px solid var(--border);font-weight:600}
+.insider-table td{padding:4px 6px;border-bottom:1px solid rgba(255,255,255,0.02);color:var(--text-sec)}
+.insider-table .buy{color:var(--green);font-weight:600}
+.insider-table .sell{color:var(--red);font-weight:600}
+
+/* Pattern */
+.tech-score{text-align:center;margin-bottom:12px}
+.tech-score-num{font-family:'JetBrains Mono',monospace;font-size:36px;font-weight:700;line-height:1}
+.tech-score-label{font-size:9px;color:var(--text-tri);margin-top:2px}
+.pattern-card{background:var(--bg);padding:8px;margin-bottom:6px}
+.pattern-name{font-size:11px;font-weight:600;color:var(--text)}
+.pattern-type{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em}
+.pattern-type.bullish{color:var(--green)}
+.pattern-type.bearish{color:var(--red)}
+.conf-bar{height:2px;background:rgba(255,255,255,0.04);margin:4px 0;overflow:hidden}
+.conf-fill{height:100%;transition:width 300ms var(--ease)}
+.pattern-details{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:2px;font-size:9px;color:var(--text-tri)}
+.support-res{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.sr-col h4{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px}
+.sr-col.support h4{color:var(--green)}
+.sr-col.resistance h4{color:var(--red)}
+.sr-level{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-sec);padding:1px 0}
+
+/* Fullscreen */
+.fullscreen-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:100;opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease)}
+.fullscreen-overlay.show{opacity:1;pointer-events:all}
+.fullscreen-panel{position:fixed;inset:0;z-index:101;background:var(--bg);display:none;flex-direction:column;overflow:hidden}
+.fullscreen-panel.show{display:flex}
+.fullscreen-panel .panel-body{padding:16px 24px}
+.fs-topbar{height:36px;display:flex;align-items:center;padding:0 16px;gap:12px;border-bottom:1px solid var(--border);background:var(--surface)}
+.back-btn{display:flex;align-items:center;gap:6px;border:none;background:none;color:var(--text-sec);cursor:pointer;font-family:'Inter',sans-serif;font-size:11px;font-weight:500;padding:4px 8px;border-radius:2px;transition:all var(--dur)}
+.back-btn:hover{background:var(--elevated);color:var(--text)}
+.back-btn svg{width:14px;height:14px}
+.fs-title{font-size:11px;font-weight:600;color:var(--text);letter-spacing:0.04em;text-transform:uppercase}
+
+/* Fullscreen enriched */
+.fs-header{text-align:center;padding:20px 0;margin-bottom:20px;border-bottom:1px solid var(--border)}
+.fs-verdict{font-size:36px;font-weight:700;letter-spacing:-0.02em}
+.fs-sub{font-size:12px;color:var(--text-tri);margin-top:6px;font-family:'JetBrains Mono',monospace}
+.fs-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-bottom:20px;background:var(--border)}
+.fs-metrics .mbox{background:var(--surface);padding:10px 12px}
+.fs-metrics .mbox-value{font-size:15px}
+.fs-analysts{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-bottom:20px;background:var(--border)}
+.fs-analysts .ai-card{background:var(--surface);padding:14px;border-left:3px solid var(--highlight);margin:0}
+.fs-analysts .ai-text{font-size:11px;max-height:180px;overflow-y:auto}
+.fs-scenarios{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--border)}
+.fs-scenarios .scenario-card{background:var(--surface);padding:14px}
+.fs-scenarios .scenario-price{font-size:22px}
+
+/* Progress bar loading */
+.progress-bar{position:absolute;top:0;left:0;height:1px;background:var(--highlight);animation:progress 800ms var(--ease) forwards}
+@keyframes progress{from{width:0}to{width:100%}}
+
+/* App layout */
+.app{display:flex;flex-direction:column;height:100vh}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <span class="logo">OpenTerminal</span>
+    <span class="dot"></span>
+    <div class="ticker-tape">
+      <span class="tape-item"><span class="tape-sym">SPY</span> 598.93 <span class="tape-neg">-0.10%</span></span>
+      <span class="tape-item"><span class="tape-sym">QQQ</span> 519.68 <span class="tape-pos">+0.08%</span></span>
+      <span class="tape-item"><span class="tape-sym">DIA</span> 434.56 <span class="tape-pos">+0.07%</span></span>
+      <span class="tape-item"><span class="tape-sym">IWM</span> 224.62 <span class="tape-pos">+0.06%</span></span>
+      <span class="tape-item"><span class="tape-sym">GLD</span> 293.49 <span class="tape-neg">-0.09%</span></span>
+      <span class="tape-item"><span class="tape-sym">TLT</span> 87.49 <span class="tape-pos">+0.07%</span></span>
+      <span class="tape-item"><span class="tape-sym">VIX</span> 18.42 <span class="tape-neg">-2.31%</span></span>
+      <span class="tape-item"><span class="tape-sym">BTC</span> 84,291 <span class="tape-pos">+1.24%</span></span>
+    </div>
+    <span class="clock" id="clock"></span>
+  </div>
+
+  <!-- 4-Panel Grid -->
+  <div class="grid" id="panelGrid">
+    <!-- Panel 1: AAPL ANALYZE -->
+    <div class="panel active" id="panel0">
+      <div class="panel-hdr">
+        <span class="panel-title"><span class="ticker">AAPL</span> ANALYZE</span>
+        <div class="panel-actions">
+          <button class="expand-btn" onclick="toggleFullscreen(0)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="panel-body" id="body0">
+        <div class="verdict-banner">
+          <div class="verdict-label">AAPL -- 16-Layer Quantitative Analysis</div>
+          <div class="verdict-text verdict-buy">STRONG BUY</div>
+          <div class="verdict-sub">Confidence: 82/100 | Blended: 68% | 15/16 layers | 2.1s</div>
+        </div>
+        <div class="section-title">AI Synthesis</div>
+        <div class="ai-card">
+          <div class="ai-name">Template Analysis</div>
+          <div class="ai-text">AAPL shows a Bullish outlook based on a blended probability of 68.0% upside over 30 days. The regime is Late-Cycle with Hurst exponent of 0.53 (Random Walk). ML meta-model signals Bullish with 90.7% up probability.</div>
+        </div>
+        <div class="section-title">Key Metrics</div>
+        <div class="metrics">
+          <div class="mbox"><div class="mbox-label">Regime</div><div class="mbox-value">Late-Cycle</div></div>
+          <div class="mbox"><div class="mbox-label">Hurst</div><div class="mbox-value mono">0.53</div></div>
+          <div class="mbox"><div class="mbox-label">ML Signal</div><div class="mbox-value" style="color:var(--green)">Bullish</div></div>
+          <div class="mbox"><div class="mbox-label">Blended</div><div class="mbox-value mono">68%</div></div>
+          <div class="mbox"><div class="mbox-label">30d Med</div><div class="mbox-value mono">$230.13</div></div>
+          <div class="mbox"><div class="mbox-label">5th Pct</div><div class="mbox-value mono">$194.97</div></div>
+          <div class="mbox"><div class="mbox-label">95th Pct</div><div class="mbox-value mono">$228.40</div></div>
+          <div class="mbox"><div class="mbox-label">VaR99</div><div class="mbox-value mono" style="color:var(--red)">-1.5%</div></div>
+          <div class="mbox"><div class="mbox-label">Squeeze</div><div class="mbox-value mono">44</div></div>
+          <div class="mbox"><div class="mbox-label">Reflexivity</div><div class="mbox-value">Low</div></div>
+          <div class="mbox"><div class="mbox-label">Confidence</div><div class="mbox-value">High</div></div>
+          <div class="mbox"><div class="mbox-label">Compute</div><div class="mbox-value mono">2.1s</div></div>
+        </div>
+        <div class="section-title">Scenario Triangle</div>
+        <div class="scenario-grid">
+          <div class="scenario-card best"><div class="scenario-label">Best</div><div class="scenario-price">$243.50</div><div class="scenario-detail">+12.8% | 28%</div></div>
+          <div class="scenario-card base"><div class="scenario-label">Base</div><div class="scenario-price">$228.40</div><div class="scenario-detail">+5.8% | 50%</div></div>
+          <div class="scenario-card worst"><div class="scenario-label">Worst</div><div class="scenario-price">$194.97</div><div class="scenario-detail">-9.7% | 22%</div></div>
+        </div>
+        <div class="flag">Data freshness: GP quotes may be delayed</div>
+      </div>
+    </div>
+
+    <!-- Panel 2: AAPL INSIDER -->
+    <div class="panel" id="panel1">
+      <div class="panel-hdr">
+        <span class="panel-title"><span class="ticker">AAPL</span> INSIDER</span>
+        <div class="panel-actions">
+          <button class="expand-btn" onclick="toggleFullscreen(1)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="panel-body" id="body1">
+        <div style="font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-sec);margin-bottom:8px">Insider Trading -- Last 90 Days</div>
+        <div class="metrics">
+          <div class="mbox"><div class="mbox-label">Sentiment</div><div class="mbox-value" style="color:var(--red)">Bearish</div></div>
+          <div class="mbox"><div class="mbox-label">Score</div><div class="mbox-value mono" style="color:var(--red)">20</div></div>
+          <div class="mbox"><div class="mbox-label">Buys</div><div class="mbox-value mono">3</div></div>
+          <div class="mbox"><div class="mbox-label">Sells</div><div class="mbox-value mono">9</div></div>
+          <div class="mbox"><div class="mbox-label">Buy $</div><div class="mbox-value mono">$16.3M</div></div>
+          <div class="mbox"><div class="mbox-label">Sell $</div><div class="mbox-value mono">$201.6M</div></div>
+          <div class="mbox"><div class="mbox-label">Net</div><div class="mbox-value mono" style="color:var(--red)">-$185M</div></div>
+          <div class="mbox"><div class="mbox-label">Notable</div><div class="mbox-value mono">11</div></div>
+        </div>
+        <div class="section-title">Transactions</div>
+        <table class="insider-table">
+          <thead><tr><th>Date</th><th>Name</th><th>Title</th><th>Type</th><th style="text-align:right">Shares</th><th style="text-align:right">Value</th></tr></thead>
+          <tbody>
+            <tr><td>02-23</td><td style="color:var(--text)">L. Maestri</td><td>CFO</td><td class="sell">Sell</td><td style="text-align:right" class="mono">108K</td><td style="text-align:right" class="mono">$20.5M</td></tr>
+            <tr><td>02-06</td><td style="color:var(--text)">K. Adams</td><td>GC</td><td class="sell">Sell</td><td style="text-align:right" class="mono">75.5K</td><td style="text-align:right" class="mono">$14.3M</td></tr>
+            <tr><td>02-02</td><td style="color:var(--text)">J. Ternus</td><td>SVP</td><td class="buy">Buy</td><td style="text-align:right" class="mono">41.5K</td><td style="text-align:right" class="mono">$7.9M</td></tr>
+            <tr><td>01-30</td><td style="color:var(--text)">J. Williams</td><td>COO</td><td class="sell">Sell</td><td style="text-align:right" class="mono">196K</td><td style="text-align:right" class="mono">$37.1M</td></tr>
+            <tr><td>01-15</td><td style="color:var(--text)">T. Cook</td><td>CEO</td><td class="sell">Sell</td><td style="text-align:right" class="mono">250K</td><td style="text-align:right" class="mono">$47.5M</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Panel 3: AAPL PATTERN -->
+    <div class="panel" id="panel2">
+      <div class="panel-hdr">
+        <span class="panel-title"><span class="ticker">AAPL</span> PATTERN</span>
+        <div class="panel-actions">
+          <button class="expand-btn" onclick="toggleFullscreen(2)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="panel-body" id="body2">
+        <div class="tech-score">
+          <div class="tech-score-num" style="color:var(--green)">70</div>
+          <div class="tech-score-label">Technical Score | Trend: <span style="color:var(--green);font-weight:600">BULLISH</span></div>
+        </div>
+        <div class="section-title">Detected Patterns (2)</div>
+        <div class="pattern-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="pattern-name">Double Bottom</span>
+            <span class="pattern-type bullish">Bullish 85%</span>
+          </div>
+          <div class="conf-bar"><div class="conf-fill" style="width:85%;background:var(--green)"></div></div>
+          <div class="pattern-details">
+            <div>Target: <span class="mono">$206.64</span></div>
+            <div>Stop: <span class="mono">$174.59</span></div>
+            <div>Move: <span class="mono">-10.5%</span></div>
+            <div>Win: <span class="mono">65%</span></div>
+          </div>
+        </div>
+        <div class="pattern-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="pattern-name">Hammer</span>
+            <span class="pattern-type bullish">Bullish 60%</span>
+          </div>
+          <div class="conf-bar"><div class="conf-fill" style="width:60%;background:var(--green)"></div></div>
+          <div class="pattern-details">
+            <div>Target: <span class="mono">$234.22</span></div>
+            <div>Stop: <span class="mono">$221.39</span></div>
+            <div>Move: <span class="mono">+3.0%</span></div>
+            <div>Win: <span class="mono">58%</span></div>
+          </div>
+        </div>
+        <div class="support-res">
+          <div class="sr-col support"><h4>Support</h4><div class="sr-level">$185.73</div><div class="sr-level">$188.41</div><div class="sr-level">$195.20</div></div>
+          <div class="sr-col resistance"><h4>Resistance</h4><div class="sr-level">$246.91</div><div class="sr-level">$252.30</div><div class="sr-level">$258.15</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 4: MSFT ANALYZE -->
+    <div class="panel" id="panel3">
+      <div class="panel-hdr">
+        <span class="panel-title"><span class="ticker">MSFT</span> ANALYZE</span>
+        <div class="panel-actions">
+          <button class="expand-btn" onclick="toggleFullscreen(3)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="panel-body" id="body3">
+        <div class="verdict-banner">
+          <div class="verdict-label">MSFT -- 16-Layer Quantitative Analysis</div>
+          <div class="verdict-text verdict-buy">STRONG BUY</div>
+          <div class="verdict-sub">Confidence: 82/100 | Blended: 69% | 15/16 layers | 2.1s</div>
+        </div>
+        <div class="section-title">AI Synthesis</div>
+        <div class="ai-card">
+          <div class="ai-name">Template Analysis</div>
+          <div class="ai-text">MSFT shows a Bullish outlook based on a blended probability of 69.0% upside over 30 days. The regime is Late-Cycle with Hurst exponent of 0.56 (Trending).</div>
+        </div>
+        <div class="section-title">Key Metrics</div>
+        <div class="metrics">
+          <div class="mbox"><div class="mbox-label">Regime</div><div class="mbox-value">Late-Cycle</div></div>
+          <div class="mbox"><div class="mbox-label">Hurst</div><div class="mbox-value mono">0.56</div></div>
+          <div class="mbox"><div class="mbox-label">ML Signal</div><div class="mbox-value" style="color:var(--green)">Bullish</div></div>
+          <div class="mbox"><div class="mbox-label">Blended</div><div class="mbox-value mono">69%</div></div>
+          <div class="mbox"><div class="mbox-label">30d Med</div><div class="mbox-value mono">$215.05</div></div>
+          <div class="mbox"><div class="mbox-label">5th Pct</div><div class="mbox-value mono">$213.73</div></div>
+          <div class="mbox"><div class="mbox-label">95th Pct</div><div class="mbox-value mono">$216.38</div></div>
+          <div class="mbox"><div class="mbox-label">VaR99</div><div class="mbox-value mono" style="color:var(--red)">-1.4%</div></div>
+        </div>
+        <div class="section-title">Scenario Triangle</div>
+        <div class="scenario-grid">
+          <div class="scenario-card best"><div class="scenario-label">Best</div><div class="scenario-price">$231.20</div><div class="scenario-detail">+10.5% | 30%</div></div>
+          <div class="scenario-card base"><div class="scenario-label">Base</div><div class="scenario-price">$215.05</div><div class="scenario-detail">+2.8% | 48%</div></div>
+          <div class="scenario-card worst"><div class="scenario-label">Worst</div><div class="scenario-price">$189.50</div><div class="scenario-detail">-9.4% | 22%</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Bar -->
+  <div class="cmdbar">
+    <span class="pnum">1</span>
+    <input class="cmd-input" type="text" placeholder="Enter command... (e.g. AAPL DES)" spellcheck="false" autocomplete="off">
+    <button class="go-btn">GO</button>
+  </div>
+</div>
+
+<!-- Fullscreen -->
+<div class="fullscreen-overlay" id="fsOverlay" onclick="closeFullscreen()"></div>
+<div class="fullscreen-panel" id="fsPanel">
+  <div class="fs-topbar">
+    <button class="back-btn" onclick="closeFullscreen()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5m7-7l-7 7 7 7"/></svg>
+      Back
+    </button>
+    <span class="fs-title" id="fsTitle"></span>
+  </div>
+  <div class="panel-body" id="fsBody" style="max-width:1200px;margin:0 auto;width:100%"></div>
+</div>
+
+<script>
+function updateClock(){document.getElementById('clock').textContent=new Date().toTimeString().slice(0,8)}
+setInterval(updateClock,1000);updateClock();
+
+let fsOpen=false;
+function toggleFullscreen(idx){
+  if(fsOpen)return closeFullscreen();
+  const panel=document.getElementById('panel'+idx);
+  const fs=document.getElementById('fsPanel');
+  const overlay=document.getElementById('fsOverlay');
+
+  document.getElementById('fsTitle').textContent=panel.querySelector('.panel-title').textContent;
+
+  const body=panel.querySelector('.panel-body');
+  if(idx===0||idx===3){
+    const t=idx===0?'AAPL':'MSFT';
+    const p=idx===0?'68':'69';
+    const med=idx===0?'$230.13':'$215.05';
+    const p5=idx===0?'$194.97':'$213.73';
+    const p95=idx===0?'$228.40':'$216.38';
+    const best=idx===0?['$243.50','+12.8%','28%']:['$231.20','+10.5%','30%'];
+    const base=idx===0?['$228.40','+5.8%','50%']:['$215.05','+2.8%','48%'];
+    const worst=idx===0?['$194.97','-9.7%','22%']:['$189.50','-9.4%','22%'];
+    document.getElementById('fsBody').innerHTML=`
+      <div class="fs-header"><div class="verdict-label">${t} -- 16-LAYER QUANTITATIVE ANALYSIS</div><div class="fs-verdict verdict-buy">STRONG BUY</div><div class="fs-sub">Confidence: 82/100 | Blended: ${p}% | Regime: Late-Cycle | 2.1s</div></div>
+      <div class="section-title">Key Metrics</div>
+      <div class="fs-metrics">
+        <div class="mbox"><div class="mbox-label">Macro Regime</div><div class="mbox-value">Late-Cycle</div></div>
+        <div class="mbox"><div class="mbox-label">Hurst Exponent</div><div class="mbox-value mono">${idx===0?'0.53':'0.56'}</div></div>
+        <div class="mbox"><div class="mbox-label">ML Signal</div><div class="mbox-value" style="color:var(--green)">Bullish (90.7%)</div></div>
+        <div class="mbox"><div class="mbox-label">30d Forecast</div><div class="mbox-value mono">${med}</div></div>
+        <div class="mbox"><div class="mbox-label">5th Percentile</div><div class="mbox-value mono">${p5}</div></div>
+        <div class="mbox"><div class="mbox-label">95th Percentile</div><div class="mbox-value mono">${p95}</div></div>
+        <div class="mbox"><div class="mbox-label">Crisis VaR 99%</div><div class="mbox-value mono" style="color:var(--red)">-1.5%</div></div>
+        <div class="mbox"><div class="mbox-label">Squeeze Risk</div><div class="mbox-value mono">44/100</div></div>
+        <div class="mbox"><div class="mbox-label">Model Confidence</div><div class="mbox-value">High (82)</div></div>
+      </div>
+      <div class="section-title">AI Analysts</div>
+      <div class="fs-analysts">
+        <div class="ai-card"><div class="ai-name">Claude (Anthropic)</div><div style="font-size:10px;color:var(--text-tri);margin-bottom:6px">Verdict: <span style="color:var(--green);font-weight:600">STRONG BUY</span> | Confidence: 85</div><div class="ai-text">The quantitative framework paints a compelling bullish picture for ${t}. The Heston model's median 30-day forecast of ${med} represents meaningful upside, supported by a Late-Cycle regime that historically favors quality large-caps.</div></div>
+        <div class="ai-card" style="border-left-color:var(--text-tri)"><div class="ai-name" style="color:var(--text-sec)">DeepSeek R1</div><div style="font-size:10px;color:var(--text-tri);margin-bottom:6px">Verdict: <span style="color:var(--green);font-weight:600">BUY</span> | Confidence: 78</div><div class="ai-text">My analysis concurs with the bullish thesis but with moderated conviction. The ${p}% blended probability supports a long position. However, the Late-Cycle regime introduces uncertainty about sustainability.</div></div>
+      </div>
+      <div class="section-title">Scenario Triangle</div>
+      <div class="fs-scenarios">
+        <div class="scenario-card best"><div class="scenario-label">Best</div><div class="scenario-price">${best[0]}</div><div class="scenario-detail">${best[1]} | ${best[2]}</div></div>
+        <div class="scenario-card base"><div class="scenario-label">Base</div><div class="scenario-price">${base[0]}</div><div class="scenario-detail">${base[1]} | ${base[2]}</div></div>
+        <div class="scenario-card worst"><div class="scenario-label">Worst</div><div class="scenario-price">${worst[0]}</div><div class="scenario-detail">${worst[1]} | ${worst[2]}</div></div>
+      </div>`;
+  } else {
+    document.getElementById('fsBody').innerHTML=body.innerHTML;
+  }
+
+  // Instant show (Obsidian = no animation)
+  overlay.classList.add('show');
+  fs.classList.add('show');
+  fsOpen=true;
+}
+
+function closeFullscreen(){
+  if(!fsOpen)return;
+  document.getElementById('fsOverlay').classList.remove('show');
+  document.getElementById('fsPanel').classList.remove('show');
+  fsOpen=false;
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeFullscreen()});
+</script>
+</body>
+</html>

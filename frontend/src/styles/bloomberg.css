@@ -1,0 +1,181 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Bloomberg Terminal base styles */
+:root {
+  --bb-bg: #0a0a0a;
+  --bb-panel: #111111;
+  --bb-border: #2a2a2a;
+  --bb-orange: #ff8c00;
+  --bb-amber: #ffb347;
+  --bb-green: #00c853;
+  --bb-red: #ff1744;
+  --bb-blue: #448aff;
+  --bb-cyan: #00e5ff;
+  --bb-white: #e0e0e0;
+  --bb-muted: #666666;
+  --bb-yellow: #ffd600;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bb-muted) var(--bb-bg);
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--bb-bg);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--bb-muted);
+  border-radius: 3px;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bb-bg);
+  color: var(--bb-white);
+  font-family: "IBM Plex Mono", "JetBrains Mono", "Consolas", monospace;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow: hidden;
+  height: 100vh;
+}
+
+#root {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Bloomberg-style table */
+.bb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.bb-table th {
+  background: var(--bb-panel);
+  color: var(--bb-orange);
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--bb-border);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+
+.bb-table td {
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--bb-border);
+}
+
+.bb-table tr:hover {
+  background: rgba(255, 140, 0, 0.05);
+}
+
+/* Positive/negative coloring */
+.text-positive { color: var(--bb-green); }
+.text-negative { color: var(--bb-red); }
+
+/* Bloomberg key styles */
+.key-yellow {
+  background: var(--bb-yellow);
+  color: #000;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+
+.key-green {
+  background: var(--bb-green);
+  color: #000;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+
+.key-red {
+  background: var(--bb-red);
+  color: #fff;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+
+/* Command input styling */
+.command-input {
+  background: transparent;
+  border: none;
+  color: var(--bb-amber);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+  caret-color: var(--bb-orange);
+  width: 100%;
+  text-transform: uppercase;
+}
+
+.command-input::placeholder {
+  color: var(--bb-muted);
+  text-transform: none;
+}
+
+/* Panel system */
+.panel {
+  background: var(--bb-panel);
+  border: 1px solid var(--bb-border);
+  border-radius: 2px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-header {
+  background: var(--bb-bg);
+  border-bottom: 1px solid var(--bb-border);
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--bb-orange);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.panel-body {
+  flex: 1;
+  overflow: auto;
+  padding: 8px;
+}
+
+/* Blinking cursor effect */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.cursor-blink::after {
+  content: "\2588";
+  animation: blink 1s step-end infinite;
+  color: var(--bb-orange);
+}
+
+/* Grid layout */
+.react-grid-item > .react-resizable-handle::after {
+  border-color: var(--bb-muted) !important;
+}
